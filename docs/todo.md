@@ -78,10 +78,11 @@ guards' faults, and some of the refresh (10 ms, by 64-byte lines instead of
 
 To fix or agree before it goes in there:
 
-1. **`clzero` on Intel.** The trampoline runs `clzero` itself, which is #UD on
-   Intel (their test machine): every pass would be an exception into their
-   emulator (they measured 25,000/s for these loops). Emit eight plain stores
-   when CPUID lacks CLZERO. A bug here regardless of them; our machine has it.
+1. ~~**`clzero` on Intel.**~~ Done: the trampoline zeroes the line with eight
+   plain stores on every CPU (it ran `clzero` itself, #UD on Intel, where
+   their emulator measured 25,000 exceptions a second for these loops).
+   `difftest --only clzero` checks it against the real instruction on AMD;
+   on a CPU without it the instance is skipped.
 2. **Their stubs jump back to the instruction after each site**, which our
    scan does not know as a target: a relocation or block-start span over it
    would break their return. Take the instruction after any jump that leaves

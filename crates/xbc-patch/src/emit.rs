@@ -104,6 +104,15 @@ fn inline_store(list: &mut Vec<Instruction>, instr: &Instruction, s: &Inline, ta
     list.push(op(Instruction::with2(Code::Mov_r64_rm64, b, MemoryOperand::with_base_index_scale(b, d, 8)))?);
     // The store, at a + b.
     match s.address {
+        // `clzero` as eight plain stores to the line (`a` is aligned): the
+        // instruction is AMD's alone and raises #UD on Intel, where a layer
+        // emulates it at every pass. No register or flag changes either way.
+        Address::Implicit { .. } if instr.code() == Code::Clzeroq => {
+            for k in 0..8 {
+                let line = MemoryOperand::new(a, b, 1, k * 8, 1, false, Register::None);
+                list.push(op(Instruction::with2(Code::Mov_rm64_imm32, line, 0u32))?);
+            }
+        }
         Address::Implicit { reg, .. } => {
             list.push(op(Instruction::with2(Code::Mov_r64_rm64, d, reg))?);
             list.push(op(Instruction::with2(Code::Lea_r64_m, reg, MemoryOperand::with_base_index(reg, b)))?);

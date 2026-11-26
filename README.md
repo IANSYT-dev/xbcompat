@@ -189,7 +189,10 @@ patcher cannot encode falls back to the guards, which are still correct, only
 slow: 16- and 32-bit `bts`/`btr`/`btc` offsets (the barrier sign-extended the
 wrong register width), stores of `ah`/`bh`/`ch`/`dh` (no REX prefix allowed,
 so no r8-r15 scratch), and `mov [moffs64], acc` (no register form of the
-address). `--per-form 100000` tests every instance instead of a sample
+address). `--only MNEMONIC` tests one instruction's forms (`--only clzero`: the
+trampoline zeroes the line with plain stores, since `clzero` is AMD's alone
+and raises #UD on Intel; checked against the real instruction here).
+`--per-form 100000` tests every instance instead of a sample
 (explorer.exe: 66,740 instances in 25 s, no difference). `--sabotage marks|flags|skip` breaks the trampolines on purpose:
 282, 179 and 299 forms fail, so the comparison catches each kind of mistake.
 

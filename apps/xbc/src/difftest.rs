@@ -678,6 +678,7 @@ pub fn run(args: &[String], title: &str) -> Result<(), String> {
     let mut trials = 8usize;
     let mut line_marks = true;
     let mut sabotage = Sabotage::None;
+    let mut only: Option<String> = None;
     let mut images = Vec::new();
     let mut it = args.iter();
     while let Some(a) = it.next() {
@@ -685,6 +686,7 @@ pub fn run(args: &[String], title: &str) -> Result<(), String> {
             "--per-form" => per_form = it.next().and_then(|v| v.parse().ok()).ok_or("--per-form N")?,
             "--trials" => trials = it.next().and_then(|v| v.parse().ok()).ok_or("--trials N")?,
             "--page-marks" => line_marks = false,
+            "--only" => only = Some(it.next().ok_or("--only MNEMONIC")?.to_lowercase()),
             "--sabotage" => {
                 sabotage = match it.next().map(String::as_str) {
                     Some("marks") => Sabotage::Marks,
@@ -703,7 +705,11 @@ pub fn run(args: &[String], title: &str) -> Result<(), String> {
             .collect();
     }
     let mut h = Harness::new(line_marks)?;
-    let (forms, stores) = collect(&images, per_form);
+    let (mut forms, stores) = collect(&images, per_form);
+    // `--only clzero`: the forms of one mnemonic.
+    if let Some(only) = &only {
+        forms.retain(|_, samples| samples.first().is_some_and(|s| format!("{:?}", s.instr.mnemonic()).to_lowercase() == *only));
+    }
     eprintln!("difftest: {stores} stores accepted by the classifier, {} forms", forms.len());
     let mut factory = InstructionInfoFactory::new();
     let mut rng = Rng(0x9E37_79B9_7F4A_7C15);
@@ -717,6 +723,12 @@ pub fn run(args: &[String], title: &str) -> Result<(), String> {
     for (key, samples) in &forms {
         let mut form_failed = false;
         for sample in samples {
+            // The original cannot run on a CPU without the instruction (the
+            // trampoline can: it stores plainly).
+            if sample.instr.code() == iced_x86::Code::Clzeroq && std::arch::x86_64::__cpuid(0x8000_0008).ebx & 1 == 0 {
+                skipped += trials;
+                continue;
+            }
             // Each instance's code is dead once its trials are done: reuse it.
             let mark = h.code_next;
             let p = match prepare(&mut h, sample, &mut factory, sabotage) {
@@ -757,7 +769,7 @@ pub fn run(args: &[String], title: &str) -> Result<(), String> {
         failed_forms += usize::from(form_failed);
     }
     println!(
-        "{} forms, {} instances, {runs} paired runs ({faulted} where the original faulted), {skipped} skipped (no way to aim the store), {} line marks",
+        "{} forms, {} instances, {runs} paired runs ({faulted} where the original faulted), {skipped} skipped (no way to aim the store, or this CPU cannot run it), {} line marks",
         forms.len(),
         forms.values().map(Vec::len).sum::<usize>(),
         if line_marks { "with" } else { "without" }
