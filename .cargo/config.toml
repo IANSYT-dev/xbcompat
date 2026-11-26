@@ -1,0 +1,4 @@
+# Each binary carries its own C runtime (memcpy and all), as a console
+# title's executable does: the title's memcpy is the title's code.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

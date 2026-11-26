@@ -1,0 +1,13 @@
+[package]
+name = "fakegame"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+xbc-abi.workspace = true
+windows-sys.workspace = true

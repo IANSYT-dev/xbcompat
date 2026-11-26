@@ -1,0 +1,37 @@
+[workspace]
+resolver = "2"
+members = [
+    "apps/xbc",
+    "crates/xbc-abi",
+    "crates/xbc-patch",
+    "crates/xbc-watch",
+    "tests/fixtures/fakegame",
+]
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+license = "GPL-3.0-or-later"
+
+[workspace.dependencies]
+iced-x86 = { version = "1.21", default-features = false, features = ["std", "decoder", "encoder", "block_encoder", "instr_info", "op_code_info", "intel"] }
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_Memory",
+    "Win32_System_Threading",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Kernel",
+    "Win32_System_LibraryLoader",
+    "Win32_System_SystemInformation",
+    "Win32_System_SystemServices",
+    "Win32_System_IO",
+    "Win32_Storage_FileSystem",
+] }
+xbc-abi = { path = "crates/xbc-abi" }
+xbc-patch = { path = "crates/xbc-patch" }
+xbc-watch = { path = "crates/xbc-watch" }
+
+[profile.release]
+debug = 1
